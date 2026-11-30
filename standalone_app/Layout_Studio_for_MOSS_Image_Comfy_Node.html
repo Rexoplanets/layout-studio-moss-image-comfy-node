@@ -148,7 +148,7 @@
             <div>
                 <h1 class="text-sm font-bold text-white tracking-wide flex items-center gap-2">
                     The Layout Studio for MOSS-Image
-                    <span class="text-[0.625rem] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">v1.1.1</span><span class="text-[0.625rem]">by ℝ𝕖𝕩𝕠</span>
+                    <span class="text-[0.625rem] px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">v1.2.0</span><span class="text-[0.625rem]">by ℝ𝕖𝕩𝕠</span>
                 </h1>
                 <p class="text-xs text-slate-400">Visual bounding box constructor for <a href="https://github.com/OpenMOSS/MOSS-Image/tree/main" target="_blank" rel="noopener noreferrer" class="text-amber-400 underline hover:text-amber-300">MOSS-Image</a></p>
             </div>
@@ -264,7 +264,7 @@
             <div class="flex-1 p-5 overflow-hidden flex items-center justify-center relative shrink-0" id="viewportArea" onclick="handleViewportClick(event)">
 
                 <!-- Dynamically Scaled Canvas Wrapper -->
-                <div id="canvasWrapper" onclick="handleCanvasWrapperClick(event)" class="relative bg-slate-900/90 border-2 border-slate-700/60 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-75 bg-grid-pattern z-10" style="width: 500px; height: 500px;">
+                <div id="canvasWrapper" onclick="handleCanvasWrapperClick(event)" class="relative bg-slate-900/90 border-2 border-slate-700/60 shadow-2xl overflow-visible flex items-center justify-center transition-all duration-75 bg-grid-pattern z-10" style="width: 500px; height: 500px;">
 
                     <!-- Canvas-Contained Reference Background Image (Reverted back to canvas bounds) -->
                     <img id="refBgImage" class="absolute inset-0 w-full h-full object-contain pointer-events-none z-0 hidden opacity-50 transition-opacity">
@@ -468,7 +468,30 @@
         </aside>
 
         <!-- Vertical Resizer Handle (Desktop) -->
-        <div id="resizer" class="hidden min-[992px]:block w-1.5 bg-slate-950 hover:bg-indigo-500/50 cursor-col-resize shrink-0 transition-colors z-20 order-3"></div>
+        <div id="resizerDesktop" class="hidden min-[992px]:block w-1.5 bg-slate-950 hover:bg-indigo-500/50 cursor-col-resize shrink-0 transition-colors z-20 order-3"></div>
+    </div>
+
+    <!-- Out-of-Bounds Export Warning Modal -->
+    <div id="outOfBoundsExportModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-red-800/80 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col p-6 space-y-4">
+            <div class="flex items-start gap-3">
+                <div class="bg-red-500/15 p-2 rounded-xl border border-red-500/30 text-red-400 shrink-0 mt-0.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-red-300">Items Extend Beyond Canvas</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed mt-1">One or more Items extends beyond the canvas. This may negatively affect the image to be generated. Export anyway?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeOutOfBoundsExportModal()" class="px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition border border-slate-700">
+                    No, continue editing
+                </button>
+                <button type="button" onclick="confirmOutOfBoundsExport()" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-lg transition shadow-md">
+                    Yes, export anyway
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Export Schema Overlay Modal -->
@@ -490,7 +513,7 @@
             </div>
             <div class="p-6 space-y-3">
                 <p class="text-xs text-slate-300">The JSON payload below was optimized for the canvas dimensions: <span id="exportModalDimensions" class="font-mono text-amber-400 font-semibold">1024 x 1024 px</span></p>
-                <p class="text-[0.6875rem] text-amber-400/90 font-medium">Be sure to generate using these exact dimensions.</p>
+                <p id="exportModalDimensionNote" class="text-[0.6875rem] text-amber-400/90 font-medium">Be sure to generate using these exact dimensions.</p>
                 <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
                     <pre id="jsonOutput" class="w-full text-xs font-mono text-emerald-400 overflow-auto custom-scrollbar p-2 max-h-[350px]"></pre>
                 </div>
@@ -846,6 +869,9 @@
         let draggedCardIndex = null;
         let isApplyingHistoryState = false; // Flag to prevent pushing states during Undo/Redo
 
+        const MIN_COORD = -500;
+        const MAX_COORD = 500;
+        const MIN_BOX_SIZE = 32;
         const MAX_HISTORY = 50;
         let undoStack = [];
         let redoStack = [];
@@ -2136,15 +2162,15 @@
                 const colors = window.getBoxColorClass(box.label);
                 const isActive = activeBoxId === box.id;
 
-                const normXmin = (box.xmin + 500) / 1000;
-                const normXmax = (box.xmax + 500) / 1000;
-                const normYmin = (box.ymin + 500) / 1000;
-                const normYmax = (box.ymax + 500) / 1000;
+                const normXmin = (box.xmin - MIN_COORD) / (MAX_COORD - MIN_COORD);
+                const normXmax = (box.xmax - MIN_COORD) / (MAX_COORD - MIN_COORD);
+                const normYmin = (box.ymin - MIN_COORD) / (MAX_COORD - MIN_COORD);
+                const normYmax = (box.ymax - MIN_COORD) / (MAX_COORD - MIN_COORD);
 
                 const left = normXmin * cWidth;
                 const top = normYmin * cHeight;
-                const width = Math.max(16, (normXmax - normXmin) * cWidth);
-                const height = Math.max(16, (normYmax - normYmin) * cHeight);
+                const width = Math.max(8, (normXmax - normXmin) * cWidth);
+                const height = Math.max(8, (normYmax - normYmin) * cHeight);
 
                 const activeStyle = isActive
                     ? 'border-2 border-white rounded-none bg-black/50 z-20'
@@ -2184,11 +2210,41 @@
                         ` : ''}
                     </div>
                 `;
+                // Render semi-opaque red fill with bright-red border for portions outside [-500, 500]
+                if (isBoxOutOfBounds(box)) {
+                    const overflowRegions = [];
+                    if (box.xmin < MIN_COORD) {
+                        overflowRegions.push({ x1: box.xmin, y1: box.ymin, x2: Math.min(box.xmax, MIN_COORD), y2: box.ymax });
+                    }
+                    if (box.xmax > MAX_COORD) {
+                        overflowRegions.push({ x1: Math.max(box.xmin, MAX_COORD), y1: box.ymin, x2: box.xmax, y2: box.ymax });
+                    }
+                    if (box.ymin < MIN_COORD) {
+                        overflowRegions.push({ x1: Math.max(box.xmin, MIN_COORD), y1: box.ymin, x2: Math.min(box.xmax, MAX_COORD), y2: Math.min(box.ymax, MIN_COORD) });
+                    }
+                    if (box.ymax > MAX_COORD) {
+                        overflowRegions.push({ x1: Math.max(box.xmin, MIN_COORD), y1: Math.max(box.ymin, MAX_COORD), x2: Math.min(box.xmax, MAX_COORD), y2: box.ymax });
+                    }
+
+                    overflowRegions.forEach(r => {
+                        if (r.x2 > r.x1 && r.y2 > r.y1) {
+                            const oLeft = ((r.x1 - MIN_COORD) / (MAX_COORD - MIN_COORD)) * cWidth;
+                            const oTop = ((r.y1 - MIN_COORD) / (MAX_COORD - MIN_COORD)) * cHeight;
+                            const oWidth = Math.max(2, ((r.x2 - r.x1) / (MAX_COORD - MIN_COORD)) * cWidth);
+                            const oHeight = Math.max(2, ((r.y2 - r.y1) / (MAX_COORD - MIN_COORD)) * cHeight);
+                            html += `<div style="left: ${oLeft}px; top: ${oTop}px; width: ${oWidth}px; height: ${oHeight}px;" class="absolute pointer-events-none bg-red-500/35 border-2 border-red-500 z-20"></div>`;
+                        }
+                    });
+                }
             });
 
             layer.innerHTML = html;
             window.checkCenterCrosshairHighlight();
         };
+
+        function isBoxOutOfBounds(box) {
+            return box.ymin < MIN_COORD || box.xmin < MIN_COORD || box.ymax > MAX_COORD || box.xmax > MAX_COORD;
+        }
 
         window.updateJSON = function() {
             const summaryEl = document.getElementById('sceneSummary');
@@ -2484,8 +2540,27 @@
             const box = canvasState.boxes.find(b => b.id === id);
             if (box) {
                 window.pushState();
-                box[coord] = parseInt(val) || 0;
-                window.renderAll();
+                let num = parseInt(val);
+                if (Number.isNaN(num)) num = 0;
+                num = Math.max(MIN_COORD, Math.min(MAX_COORD, num));
+
+                if (coord === 'xmin') {
+                    box.xmin = Math.min(num, box.xmax - MIN_BOX_SIZE);
+                    box.xmin = Math.max(MIN_COORD, box.xmin);
+                } else if (coord === 'xmax') {
+                    box.xmax = Math.max(num, box.xmin + MIN_BOX_SIZE);
+                    box.xmax = Math.min(MAX_COORD, box.xmax);
+                } else if (coord === 'ymin') {
+                    box.ymin = Math.min(num, box.ymax - MIN_BOX_SIZE);
+                    box.ymin = Math.max(MIN_COORD, box.ymin);
+                } else if (coord === 'ymax') {
+                    box.ymax = Math.max(num, box.ymin + MIN_BOX_SIZE);
+                    box.ymax = Math.min(MAX_COORD, box.ymax);
+                }
+
+                window.renderCanvasBoxes();
+                window.renderBoxesList();
+                window.updateJSON();
             }
         };
 
@@ -2564,9 +2639,17 @@
             window.addEventListener('mouseup', stopBoxDrag);
         };
 
-        function snap16(val) {
+        function snap16WithEdgeRelease(val) {
             if (!enableGridSnap) return val;
+            // Release grid snap within 4 units of -500 or 500 so edges can sit flush
+            if ((val >= -500 && val < -496) || (val > 496 && val <= 500)) {
+                return val;
+            }
             return Math.round(val / 16) * 16;
+        }
+
+        function clampCoord(val) {
+            return Math.max(MIN_COORD, Math.min(MAX_COORD, val));
         }
 
         function handleBoxDrag(e) {
@@ -2589,25 +2672,51 @@
                 const width = initialBoxCoords.xmax - initialBoxCoords.xmin;
                 const height = initialBoxCoords.ymax - initialBoxCoords.ymin;
 
-                let rawXmin = initialBoxCoords.xmin + coordDeltaX;
-                let rawYmin = initialBoxCoords.ymin + coordDeltaY;
+                if (coordDeltaX !== 0) {
+                    if (width <= (MAX_COORD - MIN_COORD)) {
+                        let nextXmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.xmin + coordDeltaX));
+                        nextXmin = Math.max(MIN_COORD, Math.min(MAX_COORD - width, nextXmin));
+                        box.xmin = nextXmin;
+                        box.xmax = clampCoord(nextXmin + width);
+                    } else {
+                        const nextXmin = snap16WithEdgeRelease(initialBoxCoords.xmin + coordDeltaX);
+                        box.xmin = nextXmin;
+                        box.xmax = nextXmin + width;
+                    }
+                }
 
-                box.xmin = snap16(rawXmin);
-                box.ymin = snap16(rawYmin);
-                box.xmax = box.xmin + width;
-                box.ymax = box.ymin + height;
+                if (coordDeltaY !== 0) {
+                    if (height <= (MAX_COORD - MIN_COORD)) {
+                        let nextYmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.ymin + coordDeltaY));
+                        nextYmin = Math.max(MIN_COORD, Math.min(MAX_COORD - height, nextYmin));
+                        box.ymin = nextYmin;
+                        box.ymax = clampCoord(nextYmin + height);
+                    } else {
+                        const nextYmin = snap16WithEdgeRelease(initialBoxCoords.ymin + coordDeltaY);
+                        box.ymin = nextYmin;
+                        box.ymax = nextYmin + height;
+                    }
+                }
             } else if (dragMode === 'se') {
-                box.xmax = snap16(initialBoxCoords.xmax + coordDeltaX);
-                box.ymax = snap16(initialBoxCoords.ymax + coordDeltaY);
+                const nextXmax = clampCoord(snap16WithEdgeRelease(initialBoxCoords.xmax + coordDeltaX));
+                const nextYmax = clampCoord(snap16WithEdgeRelease(initialBoxCoords.ymax + coordDeltaY));
+                box.xmax = Math.max(box.xmin + MIN_BOX_SIZE, nextXmax);
+                box.ymax = Math.max(box.ymin + MIN_BOX_SIZE, nextYmax);
             } else if (dragMode === 'nw') {
-                box.xmin = snap16(initialBoxCoords.xmin + coordDeltaX);
-                box.ymin = snap16(initialBoxCoords.ymin + coordDeltaY);
+                const nextXmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.xmin + coordDeltaX));
+                const nextYmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.ymin + coordDeltaY));
+                box.xmin = Math.min(box.xmax - MIN_BOX_SIZE, nextXmin);
+                box.ymin = Math.min(box.ymax - MIN_BOX_SIZE, nextYmin);
             } else if (dragMode === 'ne') {
-                box.xmax = snap16(initialBoxCoords.xmax + coordDeltaX);
-                box.ymin = snap16(initialBoxCoords.ymin + coordDeltaY);
+                const nextXmax = clampCoord(snap16WithEdgeRelease(initialBoxCoords.xmax + coordDeltaX));
+                const nextYmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.ymin + coordDeltaY));
+                box.xmax = Math.max(box.xmin + MIN_BOX_SIZE, nextXmax);
+                box.ymin = Math.min(box.ymax - MIN_BOX_SIZE, nextYmin);
             } else if (dragMode === 'sw') {
-                box.xmin = snap16(initialBoxCoords.xmin + coordDeltaX);
-                box.ymax = snap16(initialBoxCoords.ymax + coordDeltaY);
+                const nextXmin = clampCoord(snap16WithEdgeRelease(initialBoxCoords.xmin + coordDeltaX));
+                const nextYmax = clampCoord(snap16WithEdgeRelease(initialBoxCoords.ymax + coordDeltaY));
+                box.xmin = Math.min(box.xmax - MIN_BOX_SIZE, nextXmin);
+                box.ymax = Math.max(box.ymin + MIN_BOX_SIZE, nextYmax);
             }
 
             window.renderCanvasBoxes();
@@ -2632,6 +2741,7 @@
                 });
                 window.closeExportModal();
             } else if (typeof window.sendToComfyUI === 'function') {
+                window.closeExportModal();
                 window.sendToComfyUI();
                 window.showToast("Layout sent to ComfyUI node!");
             }
@@ -2731,13 +2841,40 @@
             window.showToast("Studio cache and history cleared!");
         };
 
-        window.openExportModal = function() {
+        function showExportModalDirectly() {
             window.updateJSON();
             const modal = document.getElementById('exportModal');
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             }
+        }
+
+        window.closeOutOfBoundsExportModal = function() {
+            const modal = document.getElementById('outOfBoundsExportModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.confirmOutOfBoundsExport = function() {
+            window.closeOutOfBoundsExportModal();
+            showExportModalDirectly();
+        };
+
+        window.openExportModal = function() {
+            const hasOutOfBoundsActiveBox = canvasState.boxes.some(b => !b.hidden && isBoxOutOfBounds(b));
+            if (hasOutOfBoundsActiveBox) {
+                const warnModal = document.getElementById('outOfBoundsExportModal');
+                if (warnModal) {
+                    warnModal.classList.remove('hidden');
+                    warnModal.classList.add('flex');
+                    window.initIcons();
+                    return;
+                }
+            }
+            showExportModalDirectly();
         };
 
         window.closeExportModal = function() {
@@ -2948,6 +3085,7 @@
             if (e.key === 'Escape') {
                 // Allow modals to close naturally
                 window.closeImportModal();
+                window.closeOutOfBoundsExportModal();
                 window.closeExportModal();
                 window.closeResetModal();
                 window.closeClearCacheModal();
@@ -2982,15 +3120,33 @@
                             window.pushState();
                             const step = e.shiftKey ? 50 : 10;
                             if (e.altKey) {
-                                if (e.key === 'ArrowRight') box.xmax = Math.min(500, box.xmax + step);
-                                if (e.key === 'ArrowLeft') box.xmax = Math.max(box.xmin + 10, box.xmax - step);
-                                if (e.key === 'ArrowDown') box.ymax = Math.min(500, box.ymax + step);
-                                if (e.key === 'ArrowUp') box.ymax = Math.max(box.ymin + 10, box.ymax - step);
+                                if (e.key === 'ArrowRight') box.xmax = Math.min(MAX_COORD, box.xmax + step);
+                                if (e.key === 'ArrowLeft') box.xmax = Math.max(box.xmin + MIN_BOX_SIZE, box.xmax - step);
+                                if (e.key === 'ArrowDown') box.ymax = Math.min(MAX_COORD, box.ymax + step);
+                                if (e.key === 'ArrowUp') box.ymax = Math.max(box.ymin + MIN_BOX_SIZE, box.ymax - step);
                             } else {
-                                if (e.key === 'ArrowRight') { box.xmin += step; box.xmax += step; }
-                                if (e.key === 'ArrowLeft') { box.xmin -= step; box.xmax -= step; }
-                                if (e.key === 'ArrowDown') { box.ymin += step; box.ymax += step; }
-                                if (e.key === 'ArrowUp') { box.ymin -= step; box.ymax -= step; }
+                                const w = box.xmax - box.xmin;
+                                const h = box.ymax - box.ymin;
+                                if (e.key === 'ArrowRight') {
+                                    const delta = w <= (MAX_COORD - MIN_COORD) ? Math.min(step, Math.max(0, MAX_COORD - box.xmax)) : step;
+                                    box.xmin += delta;
+                                    box.xmax += delta;
+                                }
+                                if (e.key === 'ArrowLeft') {
+                                    const delta = w <= (MAX_COORD - MIN_COORD) ? Math.min(step, Math.max(0, box.xmin - MIN_COORD)) : step;
+                                    box.xmin -= delta;
+                                    box.xmax -= delta;
+                                }
+                                if (e.key === 'ArrowDown') {
+                                    const delta = h <= (MAX_COORD - MIN_COORD) ? Math.min(step, Math.max(0, MAX_COORD - box.ymax)) : step;
+                                    box.ymin += delta;
+                                    box.ymax += delta;
+                                }
+                                if (e.key === 'ArrowUp') {
+                                    const delta = h <= (MAX_COORD - MIN_COORD) ? Math.min(step, Math.max(0, box.ymin - MIN_COORD)) : step;
+                                    box.ymin -= delta;
+                                    box.ymax -= delta;
+                                }
                             }
                             window.renderCanvasBoxes();
                             window.renderBoxesList();
@@ -3181,6 +3337,26 @@
 
             try {
                 importLayoutFromJSON(event.data.payload);
+
+                const hasWidth = typeof event.data.width === "number" && !Number.isNaN(event.data.width);
+                const hasHeight = typeof event.data.height === "number" && !Number.isNaN(event.data.height);
+                if (hasWidth || hasHeight) {
+                    const wEl = document.getElementById("canvasWidth");
+                    const hEl = document.getElementById("canvasHeight");
+                    if (hasWidth && wEl) wEl.value = event.data.width;
+                    if (hasHeight && hEl) hEl.value = event.data.height;
+                    window.validateCanvasSize();
+                    const match = window.findPresetForDimensions(canvasState.width, canvasState.height);
+                    if (match.found) {
+                        currentPresetCat = match.category;
+                        currentAspect = match.aspect;
+                        currentMp = match.mp;
+                        window.handleSizeModeChange("presets");
+                    } else {
+                        window.handleSizeModeChange("custom");
+                    }
+                    window.applyStateToUI();
+                }
             } catch (e) {
                 console.warn("Starting fresh layout in ComfyUI");
             }
@@ -3189,17 +3365,28 @@
         // 2. Send layout back to ComfyUI node prompt field (KEEP THIS)
         window.sendToComfyUI = function () {
             const jsonString = exportLayoutToJSON();
+            window.validateCanvasSize();
             window.parent.postMessage(
-                { type: "SAVE_MOSS_JSON", payload: jsonString },
+                {
+                    type: "SAVE_MOSS_JSON",
+                    payload: jsonString,
+                    width: canvasState.width,
+                    height: canvasState.height,
+                },
                 "*"
             );
         };
 
         // 3. Dynamically update Export button label for ComfyUI mode (KEEP THIS)
         window.addEventListener("DOMContentLoaded", () => {
+            const exportDimNote = document.getElementById("exportModalDimensionNote");
+            if (exportDimNote) {
+                exportDimNote.textContent = "These exact dimensions will be exported via this node's width and height outputs.";
+            }
+
             const copyJsonBtn = document.querySelector('button[onclick="copyJSON()"]');
             if (copyJsonBtn) {
-                copyJsonBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i> Apply to ComfyUI';
+                copyJsonBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i> Apply to workflow';
                 copyJsonBtn.title = 'Apply layout back to ComfyUI node prompt';
                 window.initIcons();
             }

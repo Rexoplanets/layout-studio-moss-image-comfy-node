@@ -201,7 +201,13 @@ I've found a CFG @ 2.5 respects the layout even with fewer steps @ 1 MP, which m
 2. Paste the repository URL: `https://github.com/Rexoplanets/layout-studio-moss-image-comfy-node`
 3. Install and **restart ComfyUI**.
 4. Open/navigate to the workflow in which you want to use the Studio.
-5. ⚠️ **Important** — Refresh or hard-refresh the page, otherwise the "Open Layout Studio" button on the node won't appear. (This only needs to be done once, until an updated version of the node is installed.)
+5. ⚠️ **Important** — Hard-refresh the page, otherwise the "Open Layout Studio" button on the node won't appear, and to fix other potential anomalies. (This only needs to be done once, until an updated version of the node is installed.)
+
+    To hard-refresh a web page on most desktop browsers:
+
+    - **Windows & Linux:** `Ctrl + F5` or `Ctrl + Shift + R`
+    - **Mac:** `⌘ Command + Shift + R` or, in Safari, `Option + ⌘ Command + R` — if that doesn’t work, in Safari use **Develop → Empty Caches**, then reload.
+
 6. Add **The Layout Studio for MOSS-Image** from the **MOSS-Image** node category to your workflow
 7. Hook the *JSON prompt* output to whichever node handles your workflow's positive prompt.
 
@@ -261,6 +267,12 @@ If you find this tool useful, feel free to toss me some Buzz on Civitai: [Civita
 ---
 
 ## Changelog
+
+### Version 1.2.1
+
+1 December 2026
+
+- Quick patch for ComfyUI Registry packaging error. v1.2.0 will still work if downloaded from this repo and installed manually in your `ComfyUI/custom_nodes` folder.
 
 ### Version 1.2.0
 

@@ -4,17 +4,23 @@ class LayoutStudioMOSSImageNode:
         return {
             "required": {
                 "JSON prompt": ("STRING", {"multiline": True, "default": "{}"}),
-            }
+            },
+            "optional": {
+                "width": ("INT", {"default": 1024, "min": 128, "max": 4096, "step": 16}),
+                "height": ("INT", {"default": 1024, "min": 128, "max": 4096, "step": 16}),
+            },
         }
 
-    RETURN_TYPES = ("STRING",)
-    RETURN_NAMES = ("JSON prompt",)
+    RETURN_TYPES = ("STRING", "INT", "INT")
+    RETURN_NAMES = ("JSON prompt", "width", "height")
     FUNCTION = "output_layout"
     CATEGORY = "MOSS-Image"
 
     def output_layout(self, **kwargs):
         layout_json = kwargs.get("JSON prompt", "{}")
-        return (layout_json,)
+        width = int(kwargs.get("width", 1024))
+        height = int(kwargs.get("height", 1024))
+        return (layout_json, width, height)
 
 
 NODE_CLASS_MAPPINGS = {

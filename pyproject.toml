@@ -1,7 +1,7 @@
 [project]
 name = "layout-studio-moss-image"
 description = "Wraps The Layout Studio for MOSS-Image (v1.2.0) inside ComfyUI via an embedded interface."
-version = "1.2.0"
+version = "1.2.1"
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
 dependencies = []

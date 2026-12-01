@@ -3,3 +3,4 @@ README.md export-ignore
 .DS_Store export-ignore
 standalone_app/.DS_Store export-ignore
 standalone_app/assets/.DS_Store export-ignore
+MOSS-Image_Layout-Studio_simple_workflow.json export-ignore

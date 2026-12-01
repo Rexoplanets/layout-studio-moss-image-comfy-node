@@ -2,3 +2,5 @@ standalone_app/assets/images/screenshots/
 README.md
 **/.DS_Store
 MOSS-Image_Layout-Studio_simple_workflow.json
+.gitattributes
+.gitignore

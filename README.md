@@ -121,7 +121,7 @@ If, like me, you've been intrigued by the use of "bounding boxes" (or "bboxes" f
 
 ### ↘️ Multi-Format Exporting
 <p align="center">
-  <img src="./standalone_app/assets/images/screenshots/layout-studio-apply-comfyUI.webp" width="550" alt="Multi-Format Exporting"><br>
+  <img src="./standalone_app/assets/images/screenshots/layout-studio-apply-workflow.webp" width="550" alt="Multi-Format Exporting"><br>
 </p>
 
 - Instantly generate and copy a MOSS-Image central-coordinate JSON schema, OR:
@@ -197,29 +197,28 @@ I've found a CFG @ 2.5 respects the layout even with fewer steps @ 1 MP, which m
 
 ## Getting Started
 
-1. Open **ComfyUI-Manager** and click **Install via Git URL**.
-2. Paste the repository URL: `https://github.com/Rexoplanets/layout-studio-moss-image-comfy-node`
-3. Install and **restart ComfyUI**.
-4. Open/navigate to the workflow in which you want to use the Studio.
-5. ⚠️ **Important** — Hard-refresh the page, otherwise the "Open Layout Studio" button on the node won't appear, and to fix other potential anomalies. (This only needs to be done once, until an updated version of the node is installed.)
+1. In ComfyUI, open/navigate to the MOSS-Image workflow in which you want to use the Studio.
+2. Open the new **ComfyUI-Manager** (via Extensions) and search for `Layout Studio`. _The Layout Studio for MOSS-Image_ should appear in the search results.
+3. Click on it, and then in the Node Pack Info pane, click **Install** (or **Update**, if previously installed).
+4. Install and restart ComfyUI.
+5. ⚠️ **IMPORTANT** — Hard-refresh the page, otherwise the "Open Layout Studio" button on the node won't appear, and to fix other potential anomalies. (This only needs to be done once, until an updated version of the node is installed.)
 
     To hard-refresh a web page on most desktop browsers:
 
     - **Windows & Linux:** `Ctrl + F5` or `Ctrl + Shift + R`
     - **Mac:** `⌘ Command + Shift + R` or, in Safari, `Option + ⌘ Command + R` — if that doesn’t work, in Safari use **Develop → Empty Caches**, then reload.
 
-6. Add **The Layout Studio for MOSS-Image** from the **MOSS-Image** node category to your workflow
+6. In your MOSS-Image workflow, Add Node > MOSS-Image category > **The Layout Studio for MOSS-Image**
 7. Hook the *JSON prompt* output to whichever node handles your workflow's positive prompt.
 
-    ⚠️ **Important — Do Not Use with the Prompt-Enhancer Node:**
-
-    Connect the **`JSON prompt`** output directly to your MOSS-Image workflow's prompt/text-encoder node. Passing it through the MOSS-Image prompt-enhancer node will rewrite the text and break the structured JSON layout format.
+    ⚠️ **IMPORTANT — Do Not Use with the Prompt-Enhancer Node.** Connect the **`JSON prompt`** output directly to your workflow's prompt/text-encoder node. Passing it through the MOSS-Image prompt-enhancer node will rewrite the text and break the structured JSON layout format.
 
 <p align="center">
-  <img src="./standalone_app/assets/images/screenshots/layout-studio-hook-node-comfyUI.webp" width="700" alt="Multi-Format Exporting"><br>
+  <img src="./standalone_app/assets/images/screenshots/layout-studio-hook-node-comfyUI-v1.2.0.webp" width="700" alt="Multi-Format Exporting"><br>
 </p>
 
-6. Click the **Open Layout Studio** button. (If the button doesn’t appear, refresh the page.)
+6. Hook the width and height outputs to whichever node is handling image dimensions.
+7. Click the **Open Layout Studio** button. (If the button doesn’t appear, refresh the page.)
 
 If the node doesn’t appear, check that its folder is directly inside `custom_nodes`, then look in ComfyUI’s startup console for import errors. A full restart is needed after installing a custom node.
 

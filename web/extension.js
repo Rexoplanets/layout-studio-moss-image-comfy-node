@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
 
 const EXTENSION_NAME = "LayoutStudioForMOSSImage";
 const TARGET_NODE_CLASS = "LayoutStudioMOSSImageNode"; // Must match NODE_CLASS_MAPPINGS key in nodes.py
@@ -6,20 +7,50 @@ const STUDIO_IFRAME_SRC = "/layout-studio-moss-image-comfy-node/standalone_app/L
 
 app.registerExtension({
     name: EXTENSION_NAME,
+    setup() {
+        api.addEventListener("moss.layout.character_masks.warning", (event) => {
+            const message = event?.detail?.message;
+            if (!message) return;
+
+            if (app.extensionManager?.toast?.add) {
+                app.extensionManager.toast.add({
+                    severity: "warn",
+                    summary: "MOSS Layout Character Masks",
+                    detail: message,
+                    life: 7000,
+                });
+            } else {
+                console.warn("[MOSS Layout Character Masks]", message);
+            }
+        });
+    },
     async beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData.name !== TARGET_NODE_CLASS) return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
+
+            // Hide width/height widgets on the node face while keeping them in this.widgets for serialization/execution
+            for (const hiddenName of ["width", "height"]) {
+                const w = this.widgets?.find((widget) => widget.name === hiddenName);
+                if (w) {
+                    w.type = "hidden";
+                    w.computeSize = () => [0, -4];
+                    w.hidden = true;
+                }
+            }
+
             if (!this.widgets?.some((w) => w.name === "Open Layout Studio")) {
                 this.addWidget("button", "Open Layout Studio", null, () => {
                     const jsonWidget = this.widgets?.find((w) => w.name === "JSON prompt");
+                    const widthWidget = this.widgets?.find((w) => w.name === "width");
+                    const heightWidget = this.widgets?.find((w) => w.name === "height");
                     if (!jsonWidget) {
                         console.error("The Layout Studio for MOSS-Image: 'JSON prompt' widget not found.");
                         return;
                     }
-                    openStudioModal(jsonWidget);
+                    openStudioModal(jsonWidget, widthWidget, heightWidget);
                 });
             }
             return result;
@@ -27,7 +58,7 @@ app.registerExtension({
     },
 });
 
-function openStudioModal(jsonWidget) {
+function openStudioModal(jsonWidget, widthWidget, heightWidget) {
     // 1. Create dark background overlay
     const overlay = document.createElement("div");
     Object.assign(overlay.style, {
@@ -102,8 +133,15 @@ function openStudioModal(jsonWidget) {
 
     // 5. Send saved JSON once loaded
     iframe.onload = () => {
+        const parsedW = Number(widthWidget?.value);
+        const parsedH = Number(heightWidget?.value);
         iframe.contentWindow?.postMessage(
-            { type: "LOAD_MOSS_JSON", payload: jsonWidget.value },
+            {
+                type: "LOAD_MOSS_JSON",
+                payload: jsonWidget.value,
+                width: Number.isFinite(parsedW) && parsedW > 0 ? parsedW : undefined,
+                height: Number.isFinite(parsedH) && parsedH > 0 ? parsedH : undefined,
+            },
             window.location.origin
         );
     };
@@ -118,6 +156,23 @@ function openStudioModal(jsonWidget) {
             if (typeof jsonWidget.callback === "function") {
                 jsonWidget.callback(jsonWidget.value);
             }
+
+            const nextWidth = Number(event.data.width);
+            if (widthWidget && Number.isFinite(nextWidth) && nextWidth > 0) {
+                widthWidget.value = nextWidth;
+                if (typeof widthWidget.callback === "function") {
+                    widthWidget.callback(widthWidget.value);
+                }
+            }
+
+            const nextHeight = Number(event.data.height);
+            if (heightWidget && Number.isFinite(nextHeight) && nextHeight > 0) {
+                heightWidget.value = nextHeight;
+                if (typeof heightWidget.callback === "function") {
+                    heightWidget.callback(heightWidget.value);
+                }
+            }
+
             cleanup();
         } else if (event.data?.type === "CLOSE_STUDIO_MOSS") {
             cleanup();

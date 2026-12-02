@@ -267,13 +267,13 @@ If you find this tool useful, feel free to toss me some Buzz on Civitai: [Civita
 
 ## Changelog
 
-### Versions 1.2.1 & 1.2.2
+### Versions 1.2.2
 
-1-2 December 2026
+2 December 2026
 
-- Quick patches for ComfyUI Registry errors. v1.2.0 will still work if downloaded from this repo and installed manually in your `ComfyUI/custom_nodes` folder.
+- Quick patches for ComfyUI Registry errors. v1.2.1 will still work if downloaded from this repo and installed manually in your `ComfyUI/custom_nodes` folder.
 
-### Version 1.2.0
+### Version 1.2.1
 
 *30 November 2026*
 

@@ -3366,6 +3366,9 @@
         window.sendToComfyUI = function () {
             const jsonString = exportLayoutToJSON();
             window.validateCanvasSize();
+            const targetOrigin = window.location.origin && window.location.origin !== "null"
+                ? window.location.origin
+                : "*";
             window.parent.postMessage(
                 {
                     type: "SAVE_MOSS_JSON",
@@ -3373,7 +3376,7 @@
                     width: canvasState.width,
                     height: canvasState.height,
                 },
-                "*"
+                targetOrigin
             );
         };
 
